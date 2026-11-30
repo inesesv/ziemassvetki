@@ -328,11 +328,13 @@ function bar(){
 /* sniegs */
 var cv=document.getElementById("snow"), cx=cv.getContext("2d"), fl=[];
 function size(){cv.width=innerWidth;cv.height=innerHeight}
-function initSnow(){size();fl=[];var n=Math.round(innerWidth/14);for(var i=0;i<n;i++)fl.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*3,v:.4+Math.random()*.9,p:Math.random()*6})}
+function initSnow(){size();fl=[];var n=Math.round(innerWidth/14);for(var i=0;i<n;i++)fl.push(mk(Math.random()*cv.height))}
+function mk(y){var k=Math.random()<.05;return {x:Math.random()*cv.width,y:y,r:k?9+Math.random()*9:1+Math.random()*3,v:k?.35+Math.random()*.4:.4+Math.random()*.9,p:Math.random()*6,k:k,a:Math.random()*6,s:(Math.random()-.5)*.012}}
+function crystal(f){f.a+=f.s;cx.save();cx.translate(f.x,f.y);cx.rotate(f.a);cx.strokeStyle="rgba(255,255,255,.85)";cx.lineWidth=Math.max(1.2,f.r/8);cx.lineCap="round";for(var i=0;i<6;i++){cx.rotate(Math.PI/3);cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,f.r);cx.moveTo(0,f.r*.55);cx.lineTo(f.r*.28,f.r*.8);cx.moveTo(0,f.r*.55);cx.lineTo(-f.r*.28,f.r*.8);cx.stroke()}cx.restore()}
 function snow(){
  cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle="rgba(255,255,255,.75)";
- fl.forEach(function(f){f.y+=f.v;f.p+=.01;f.x+=Math.sin(f.p)*.4;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}
-  cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.3);cx.fill()});
+ fl.forEach(function(f){f.y+=f.v;f.p+=.01;f.x+=Math.sin(f.p)*.4;if(f.y>cv.height){var m=mk(-20);for(var q in m)f[q]=m[q]}
+  if(f.k)crystal(f);else{cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.3);cx.fill()}});
  requestAnimationFrame(snow);
 }
 addEventListener("resize",initSnow);
