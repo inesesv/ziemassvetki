@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotējoša sniegpārslu eglīte</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2b2e; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;
+let W, H, dpr;
+
+// punkti uz spirālēm ap konusu
+const STRANDS = 6, PER = 46, TURNS = 3.2;
+const pts = [];
+for (let s = 0; s < STRANDS; s++) {
+  for (let i = 0; i < PER; i++) {
+    const h = (i + 0.5) / PER;
+    pts.push({
+      strand: s, i, h,
+      a0: (s / STRANDS) * Math.PI * 2 + h * TURNS * Math.PI * 2,
+      size: 0.8 + Math.random() * 0.5,
+      ph: Math.random() * 6.28,
+      rs: (Math.random() - 0.5) * 0.8,
+      rot: Math.random() * 6.28
+    });
+  }
+}
+
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+resize();
+
+function flake(x, y, s, rot, color, alpha) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot);
+  ctx.strokeStyle = color; ctx.globalAlpha = alpha;
+  ctx.lineWidth = Math.max(0.8, s * 0.14); ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let k = 0; k < 6; k++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.moveTo(0, 0); ctx.lineTo(0, -s);
+    ctx.moveTo(0, -s * 0.55); ctx.lineTo(-s * 0.3, -s * 0.82);
+    ctx.moveTo(0, -s * 0.55); ctx.lineTo(s * 0.3, -s * 0.82);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function star(x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const rr = k % 2 ? r * 0.45 : r;
+    const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#ffd25a'; ctx.shadowColor = '#ffd25a'; ctx.shadowBlur = 22;
+  ctx.globalAlpha = 1; ctx.fill();
+  ctx.restore();
+}
+
+let last = performance.now(), T = 0;
+function frame(now) {
+  T += Math.min(0.05, (now - last) / 1000) * calm; last = now;
+  ctx.clearRect(0, 0, W, H);
+
+  const treeH = Math.min(H * 0.78, W * 1.25);
+  const R = treeH * 0.34, top = (H - treeH) / 2 + treeH * 0.04;
+  const cx = W / 2, F = R * 4, spin = T * 0.55, tilt = 0.18;
+  const unit = treeH / 36;
+
+  const proj = (h, a, r) => {
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const s = F / (F + z);
+    return { x: cx + x * s, y: top + h * treeH + z * tilt * s, z, s };
+  };
+
+  // pārrēķina punktus
+  const P = pts.map(p => {
+    const r = R * p.h;
+    return { p, q: proj(p.h, p.a0 + spin, r) };
+  });
+
+  // vāji zaļas spirāles
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#3fae6a'; ctx.lineWidth = 1; ctx.globalAlpha = 0.28;
+  for (let s = 0; s < STRANDS; s++) {
+    ctx.beginPath();
+    for (let i = 0; i < PER; i++) {
+      const q = P[s * PER + i].q;
+      i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
+    }
+    ctx.stroke();
+  }
+
+  // sniegpārslas, no tālākajām uz tuvākajām
+  P.sort((a, b) => a.q.z - b.q.z);
+  for (const { p, q } of P) {
+    const depth = (q.z / (p.h * R + 0.001) + 1) / 2; // 0 = aizmugurē, 1 = priekšā
+    const tw = 0.75 + 0.25 * Math.sin(T * 2 + p.ph);
+    flake(q.x, q.y, unit * p.size * q.s * (0.55 + p.h * 0.5), p.rot + T * p.rs, '#ffffff', (0.3 + 0.7 * depth) * tw);
+  }
+
+  // zvaigzne
+  const t = proj(-0.02, 0, 0);
+  star(t.x, t.y - unit * 0.6, unit * 1.5, Math.sin(T * 1.2) * 0.25);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+
